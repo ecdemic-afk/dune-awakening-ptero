@@ -56,6 +56,15 @@ class ConfigTests(unittest.TestCase):
         problems, _ = config.apply_startup(validate("")[0], {"WARM_MAPS": "Survival_1;rm"})
         self.assertTrue(problems)
 
+    def test_choice_settings_refuse_unknown_values(self):
+        cfg, problems = validate('[gameplay]\npvp_mode = "Limited"\nfiefdom_limit = 3\ncold_buildup_rate = 0.5\n')
+        self.assertEqual(problems, [])
+        self.assertEqual(cfg["gameplay"]["pvp_mode"], "Limited")
+        _, problems = validate('[gameplay]\npvp_mode = "Arena"\n')
+        self.assertEqual(len(problems), 1)
+        self.assertIn("line 2", problems[0])
+        self.assertIn("FullPVP", problems[0])
+
     def test_typo_in_key_names_line_and_suggests(self):
         _, problems = validate("[instances]\n\nmax_concurent = 4\n")
         self.assertEqual(len(problems), 1)

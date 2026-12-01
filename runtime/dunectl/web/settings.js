@@ -91,6 +91,8 @@ function fmtDefault(v) {
 
 // ---- gameplay (the game's own settings) ----------------------------------------
 function settingDefault(s) {
+  // Default not published (read from the game binary without one): null, so any value picked is written.
+  if (s.default === "" && ["bool", "int", "float", "choice"].includes(s.type)) return null;
   if (s.type === "bool") return asBool(s.default);
   if (s.type === "int") return parseInt(s.default, 10);
   if (s.type === "float") return parseFloat(s.default);
@@ -105,7 +107,8 @@ function settingRow(s) {
     else setChange("gameplay", s.id, v, original);
     mark();
   });
-  const shown = fmtDefault(Number.isNaN(def) ? s.default : def);  // 2.000000 -> 2, "False" -> off
+  const shown = def === null ? "set by the game"
+    : fmtDefault(Number.isNaN(def) ? s.default : def);  // 2.000000 -> 2, "False" -> off
   const reset = el("button", { type: "button", className: "ghost small", textContent: "Default", title: `Default: ${shown}` });
   const row = el("div", { className: "set-row" },
     el("div", { className: "set-label" }, el("label", { htmlFor: id, textContent: s.label }),
@@ -130,7 +133,7 @@ function renderGameplay(box) {
   box.append(el("div", { className: "card" }, el("h2", { textContent: "Gameplay — server" }),
     ...sec.fields.filter((f) => GAMEPLAY_FIELDS.includes(f.key)).map(fieldRow)));
   const cats = [...new Set(C.data.gameplay.map((s) => s.category))].sort();
-  const search = el("input", { type: "search", value: C.q, placeholder: "Search 220 game settings…", ariaLabel: "Search settings" });
+  const search = el("input", { type: "search", value: C.q, placeholder: `Search ${C.data.gameplay.length} game settings…`, ariaLabel: "Search settings" });
   const cat = el("select", { ariaLabel: "Category" }, el("option", { value: "", textContent: "All categories" }),
     ...cats.map((c) => el("option", { value: c, textContent: c })));
   cat.value = C.cat;

@@ -144,7 +144,7 @@ Commands) and **Console**.
 
 - **Settings**: every option of `config/dune.toml` as switches, number fields and
   lists, with its explanation, limits and default, grouped by section. The game's
-  own settings (about 220) can be searched and filtered by category; changed ones
+  own settings (about 240) can be searched and filtered by category; changed ones
   are marked and **Default** undoes them. Saving changes only those lines in the
   file — your comments stay — and a mistake is refused before anything is saved.
   **Edit as text** still shows the whole file.
@@ -216,7 +216,7 @@ Created on first boot with every option explained. Highlights:
 max_concurrent = 8
 deep_desert_dimensions = 1
 
-[gameplay]          # any of the 244 server settings, by id
+[gameplay]          # any of the 249 server settings, by id
 mining_output = 2.0
 sandworms_enabled = true
 pvp_partitions = [8]

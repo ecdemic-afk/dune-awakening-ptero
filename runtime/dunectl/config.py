@@ -165,6 +165,11 @@ def validate(user: dict, text: str, schema: dict, ini_normalize) -> tuple[dict, 
                 except (ValueError, TypeError) as exc:
                     problems.append(f"{where(section, key)}`{key}`: {exc}")
                     continue
+                # Choice settings are typed "string" (the INI takes the bare name), so the
+                # normalizer passes anything through; a typo would reach the game unnoticed.
+                if st.get("enum") and str(value) not in st["enum"]:
+                    problems.append(f"{where(section, key)}`{key}` must be one of {', '.join(st['enum'])}")
+                    continue
                 base[section][key] = value
                 continue
             if key not in base[section]:
