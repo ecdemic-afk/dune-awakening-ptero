@@ -578,6 +578,15 @@ async function loadInstances() {
       el("td", {}, btn)));
   }
   if (!r.instances.length) body.append(el("tr", {}, el("td", { className: "muted", textContent: "No instances yet." })));
+  for (const u of r.upcoming || []) {
+    const why = `Game ${u.game} adds this map, but the self-hosted server build installed here does not have it yet. `
+      + "It appears here by itself once Funcom publishes that server and it is installed (`update`).";
+    body.append(el("tr", { className: "dim", title: why },
+      el("td", {}, el("strong", { textContent: u.name }), el("span", { className: "tag", textContent: `game ${u.game}` })),
+      el("td", { textContent: "Waiting for the server update" }),
+      el("td", { textContent: "–" }), el("td", { textContent: "–" }), el("td", { textContent: "–" }),
+      el("td", {}, el("button", { className: "small", textContent: "Start", disabled: true, title: why }))));
+  }
 }
 async function instanceAct(i, action, force) {
   if (!force && action === "stop" && !confirm(`Stop ${i.name}? Its game server shuts down and frees its RAM.`)) return;

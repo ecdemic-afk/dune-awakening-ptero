@@ -638,14 +638,28 @@ for f in UserEngine.ini UserGame.ini UserServerCustomSettings.ini; do
   fi
 done
 
-if [ ! -f "$STATE/director_config.ini" ]; then
-  DIR_TPL="$EXTRACTED/director/Tools/Battlegroups/Director/BattlegroupDirector/director_config.ini"
-  if [ -f "$DIR_TPL" ]; then
-    cp "$DIR_TPL" "$STATE/director_config.ini"
-    # Funcom ships level=debug; default to info to cut log spam. Admins
-    # can still edit this file afterwards (we only seed when absent).
-    sed -i 's/^level=debug\b/level=info/' "$STATE/director_config.ini"
+# The Director reads this copy, not the one inside its image, so it must follow
+# game updates: seeded once, it kept every server on the Director settings of the
+# build it was installed with (1.6 adds PolarCap_1's instancing mode and caps).
+#   director_config.ini.game  this build's own file (level=info), every boot
+#   director_config.ini.base  the game file the live copy was last taken from
+# An unedited live copy follows the game; an edited one is kept, with a warning.
+DIR_TPL="$EXTRACTED/director/Tools/Battlegroups/Director/BattlegroupDirector/director_config.ini"
+DIR_LIVE="$STATE/director_config.ini"
+if [ -f "$DIR_TPL" ]; then
+  # Funcom ships level=debug; info cuts the log spam.
+  sed 's/^level=debug\b/level=info/' "$DIR_TPL" > "$DIR_LIVE.game.tmp" && mv -f "$DIR_LIVE.game.tmp" "$DIR_LIVE.game"
+  if [ ! -f "$DIR_LIVE" ]; then
+    cp "$DIR_LIVE.game" "$DIR_LIVE"; cp "$DIR_LIVE.game" "$DIR_LIVE.base"
     log "  seeded admin file: director_config.ini (logging: info)"
+  elif cmp -s "$DIR_LIVE" "$DIR_LIVE.game"; then
+    cp "$DIR_LIVE.game" "$DIR_LIVE.base"
+  elif [ -f "$DIR_LIVE.base" ] && cmp -s "$DIR_LIVE" "$DIR_LIVE.base"; then
+    cp "$DIR_LIVE.game" "$DIR_LIVE"; cp "$DIR_LIVE.game" "$DIR_LIVE.base"
+    log "  director_config.ini: updated to this game build's version (it had not been edited)"
+  else
+    warn "server/state/director_config.ini differs from this game build's own (director_config.ini.game next to it):"
+    warn "  edited by you, or left from an older game version. Copy over what you changed, or delete it and restart to use the game's."
   fi
 fi
 

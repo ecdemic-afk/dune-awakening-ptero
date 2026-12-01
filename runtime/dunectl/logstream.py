@@ -61,6 +61,14 @@ HARMLESS = re.compile(r"Ggwp config not available|GGWP is not configured|environ
                       r"|HttpsRedirectionMiddleware|determine the https port for redirect"
                       # Director housekeeping, and travel retries for map copies that are cold or still loading
                       r"|LOH compaction needed|Slow operation:|Failed to process travel queue for partition")
+# Lines whose meaning is not on their face: explained once, right after the first one.
+EXPLAIN = (
+    ("connecting with invalid version",
+     "A player was refused: their game is a different version than this server. Type `update`. If it finds "
+     "no update, Funcom has not published the matching self-hosted server yet (a game update reaches players "
+     "first) and players must wait for it; with Auto Update = 1 it installs at the next restart once it is out. "
+     "If only one player is refused, their own game needs updating."),
+)
 # Secrets the game prints in its own command line; never shown in the console
 # (other Pterodactyl subusers can read it, and people paste it when asking for help).
 SECRET = re.compile(r"((?:AuthToken|Password|ServiceAuthKey)=)[^\s\"']+|eyJ[\w-]{8,}\.[\w-]+\.[\w-]+")
@@ -115,6 +123,7 @@ class Follower(threading.Thread):
         self.last: dict[str, tuple[str, int]] = {}
         self.level: dict[str, str] = {}  # last stated level per service
         self._halt = threading.Event()
+        self.explained: set[str] = set()
 
     def stop(self) -> None:
         self._halt.set()
@@ -197,3 +206,7 @@ class Follower(threading.Thread):
             self.emit(label(service), f"(previous line repeated {prev[1]} more times)", "INFO")
         self.last[service] = (text, 0)
         self.emit(label(service), text, level)
+        for key, note in EXPLAIN:
+            if key in text and key not in self.explained:
+                self.explained.add(key)
+                self.emit("dune", note, "WARN")

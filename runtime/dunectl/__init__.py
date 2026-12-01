@@ -1,2 +1,2 @@
 """Supervisor for the Dune: Awakening Pterodactyl egg."""
-__version__ = "0.21.1"
+__version__ = "0.22.0"

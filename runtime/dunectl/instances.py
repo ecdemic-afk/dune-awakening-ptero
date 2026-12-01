@@ -15,7 +15,11 @@ from .discord import instance_name
 from .players import parse_csv
 
 GAME_BINARY = "DuneSandboxServer-Linux-Shipping"
-HUBS = ("Overmap", "DeepDesert_1", "SH_Arrakeen", "SH_HarkoVillage")  # always offered, even when stopped
+HUBS = ("Overmap", "DeepDesert_1", "SH_Arrakeen", "SH_HarkoVillage", "PolarCap_1")  # always offered, even when stopped
+# Maps a game update brings that the installed server build does not define yet: listed (not
+# startable) until their partition row exists. shortcut: hand-kept per update, drop entries once
+# every server has the build that defines them.
+UPCOMING = {"PolarCap_1": "1.6", "CB_Dungeon_TheFacility": "1.6"}
 MAIN = ("Survival_1", 0)  # the main sietch: players live here; stopping it is a server restart's job
 
 FARM_SQL = ("SELECT wp.partition_id AS partition, wp.map, COALESCE(wp.dimension_index, 0) AS dim, "
@@ -90,6 +94,12 @@ def build_rows(mock: dict | None, farm: list[dict], procs: dict[int, dict], park
     return rows
 
 
+def upcoming_rows(farm: list[dict]) -> list[dict]:
+    """Pure: UPCOMING maps that have no partition row, i.e. this server build cannot run them yet."""
+    have = {r.get("map") for r in farm}
+    return [{"map": m, "name": instance_name(m, 0, ""), "game": v} for m, v in UPCOMING.items() if m not in have]
+
+
 class InstanceControl:
     def __init__(self, base: str, scripts: str, run_op, say):
         self.base, self.scripts, self.run_op, self.say = base, scripts, run_op, say
@@ -110,9 +120,10 @@ class InstanceControl:
 
     def state(self) -> dict:
         mock = self._mock()
-        rows = build_rows(mock, self._farm(), game_processes(), self._parked())
+        farm = self._farm()
+        rows = build_rows(mock, farm, game_processes(), self._parked())
         return {"instances": rows, "game_ram": sum(r["ram"] for r in rows),
-                "stand_in": mock is not None}
+                "stand_in": mock is not None, "upcoming": upcoming_rows(farm)}
 
     def act(self, partition: int, action: str, force: bool, who: str) -> dict:
         if action not in ("start", "stop"):

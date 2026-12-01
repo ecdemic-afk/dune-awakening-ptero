@@ -287,6 +287,19 @@ class LogTests(unittest.TestCase):
                                                "[02:33:29 22 ERR Director] broken", "System.Exception: details"])
         self.assertEqual(out[-1][1], "ERROR")
 
+    def test_version_refusal_explained_once(self):
+        out = []
+        f = logstream.Follower("/nonexistent", lambda t, m, lv: out.append((t, m, lv)))
+        line = ("[2026.12.01-12.21.39:154][913][10838][1]LogNet: Error: NotifyControlMessage: Client "
+                "IpConnection_2147323475 connecting with invalid version. LocalNetworkVersion: 1157238898, "
+                "RemoteNetworkVersion: 2717635446")
+        f.line("ue5-Survival_1-p1", line)
+        f.line("ue5-Survival_1-p1", line.replace("2147323475", "2147323476"))
+        notes = [m for t, m, _ in out if t == "dune"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("`update`", notes[0])
+        self.assertEqual(len([m for t, m, _ in out if t != "dune"]), 2)  # the game's own lines still show
+
     def test_early_unreal_startup_and_secrets(self):
         out = []
         f = logstream.Follower("/nonexistent", lambda t, m, lv: out.append((m, lv)))
@@ -1056,6 +1069,14 @@ class InstanceTests(unittest.TestCase):
         self.assertEqual((by[101]["name"], by[101]["players"], by[101]["kind"]), ("Deep Desert D1", 2, "copy"))
         self.assertTrue(by[102]["parked"])
         self.assertNotIn(40, by)  # a stopped dungeon isn't listed
+
+    def test_upcoming_maps_until_the_build_defines_them(self):
+        from dunectl import instances
+        self.assertEqual([u["name"] for u in instances.upcoming_rows(self.FARM)], ["Polar Sink", "The Facility"])
+        polar = {"partition": "36", "map": "PolarCap_1", "dim": "0", "label": "", "players": "", "ready": "", "alive": ""}
+        self.assertEqual([u["map"] for u in instances.upcoming_rows(self.FARM + [polar])], ["CB_Dungeon_TheFacility"])
+        rows = instances.build_rows(self.MOCK, self.FARM + [polar], {}, set())
+        self.assertIn(36, {r["partition"] for r in rows})  # once it exists, Polar Sink is offered even stopped
 
     def test_processes_and_guards(self):
         from dunectl import instances

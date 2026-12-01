@@ -238,10 +238,20 @@ fix (and notices when you save it).
   `[advanced]`), then waits for you with the reason on screen — and in Discord.
 - "Out of memory" from director/text-router while RAM is free = Wings' thread
   limit (step 1 of Install).
-- Players get "Outdated Client" = a game update is out: `update`.
+- Players get "Outdated Client", or the console says a player was refused for
+  a different version = a game update is out: `update`. If it finds nothing,
+  Funcom has not published the self-hosted server for it yet (players get
+  game updates first); wait, and Auto Update installs it at the next restart.
 - Maps a game update adds (1.6 "Blood and Ice": Polar Sink `PolarCap_1`, The
   Facility `CB_Dungeon_TheFacility`) get their database row at the next boot,
-  straight from Funcom's `world-template.yaml` — no new egg needed.
+  straight from Funcom's `world-template.yaml` — no new egg needed. Until the
+  installed server build has them, Instances lists them as waiting.
+- `server/state/director_config.ini` follows each game update by itself. If
+  you edited it, it is kept and the game's version is written next to it as
+  `director_config.ini.game` (the console says so at every start).
+- `upgrade` does not rebuild the Kubernetes stand-in (mock-k8s); when a
+  version changes it, `upgrade` says so and a Reinstall applies it (saves and
+  the database are kept, and backed up first).
 
 ## Roadmap
 
