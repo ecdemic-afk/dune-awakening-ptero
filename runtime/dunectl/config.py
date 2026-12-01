@@ -33,6 +33,10 @@ OWNED_ELSEWHERE = {
     "auto_stop_duration": "[instances] auto_stop",
     "always_warm_maps": "[instances] always_warm",
     "pvp_enabled_partitions": "[gameplay] pvp_partitions",
+    # 0.21.0 only: game duplicates that Funcom's own UserServerCustomSettings.ini leaves commented out
+    "allow_sandstorms": "[gameplay] sandstorms_enabled",
+    "allow_sandworms": "[gameplay] sandworms_enabled",
+    "gathering_amount": "[gameplay] mining_output",
 }
 # [gameplay] keys that are not schema settings but handled specially.
 GAMEPLAY_SPECIAL = {"pvp_partitions", "deep_desert_picker_routing"}

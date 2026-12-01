@@ -237,6 +237,20 @@ class LogTests(unittest.TestCase):
         self.assertEqual(logstream.label("ue5-Survival_1-p2"), "ue5:Survival_1")
         self.assertEqual(logstream.label("ue5-DeepDesert_1-dim1-p101"), "ue5:DeepDesert_1-dim1")
 
+    def test_director_noise_from_game_1_6(self):
+        # As reported from a 1.5.20.2 server on 2026-12-01: Funcom's own director config names 1.6 maps.
+        c = logstream.classify
+        self.assertEqual(c("[21:12:18 1 ERR Settings] Failed to parse instancing mode PolarCap_1 Dimension"), "INFO")
+        self.assertEqual(c("[21:12:18 1 ERR Settings] Failed to parse instancing mode CB_Dungeon_TheFacility "
+                           "ClassicalInstancing"), "INFO")
+        self.assertEqual(c("[21:12:18 1 ERR Settings] Failed to parse instancing mode DeepDesert_1 Classical"), "ERROR")
+        self.assertEqual(c("[21:12:26 7 ERR Director] Remove grant from in transit found no grant matching "
+                           "TravelCompletion { RequestID = , FlsId = 98B6C7E9AD7B9E15, MapName = , PartitionId = 0 }"),
+                         "INFO")
+        self.assertEqual(c("[21:12:26 7 ERR Director] Remove grant from in transit found no grant matching "
+                           "TravelCompletion { RequestID = 42, FlsId = 98B6C7E9AD7B9E15, MapName = SH_Arrakeen }"),
+                         "ERROR")
+
     def test_quiet_filter_and_repeat_collapse(self):
         out = []
         f = logstream.Follower("/nonexistent", lambda t, m, lv: out.append((t, m)))

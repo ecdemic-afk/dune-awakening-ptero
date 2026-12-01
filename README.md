@@ -216,7 +216,7 @@ Created on first boot with every option explained. Highlights:
 max_concurrent = 8
 deep_desert_dimensions = 1
 
-[gameplay]          # any of the 249 server settings, by id
+[gameplay]          # any of the 246 server settings, by id
 mining_output = 2.0
 sandworms_enabled = true
 pvp_partitions = [8]

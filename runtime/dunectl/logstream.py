@@ -47,6 +47,12 @@ HARMLESS = re.compile(r"Ggwp config not available|GGWP is not configured|environ
                       r"|LogJson: Error: Json Value of type 'Null' used as a 'Object'"
                       r"|LogColdness: Error: .* not set!|LogCourier: Error: Failed to find valid PlayerController"
                       r"|GetMagnitude called for Data|Failed to remove last issued grant"
+                      # a map entry the Director never issued a grant for (login, reconnect): every field empty
+                      r"|found no grant matching TravelCompletion \{ RequestID = ,"
+                      # Funcom's built-in director_config.ini already lists the 1.6 maps, which the
+                      # 1.5.20 self-hosted world-template.yaml does not define. Named, so a typo in an
+                      # operator's own [InstancingModes] line still shows as an error.
+                      r"|Failed to parse instancing mode (PolarCap_1|CB_Dungeon_TheFacility) "
                       # the access-list reply is answered locally (fls-stub) and the game treats it as allowed
                       r"|Failed to parse PlayerAuthorizationsByResourceId"
                       # the Director polling the Kubernetes stand-in while it is down: one 25-line stack
