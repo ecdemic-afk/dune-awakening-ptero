@@ -45,6 +45,11 @@ class EventMap:
 
 EVENT_MAPS: tuple[EventMap, ...] = (
     EventMap("CB_Halloween_Event_Shipwreck_01", 90, "CB_Story_Hephaestus"),
+    # Game 1.6 (build 27044536): Funcom's own scripts/setup/update_maps.sh adds these two to an
+    # existing self-hosted battlegroup the same way (partition + copied server set), because
+    # world-template.yaml still does not list them.
+    EventMap("CB_Dungeon_TheFacility", 91, "CB_Story_Hephaestus"),
+    EventMap("PolarCap_1", 92, "CB_Story_Hephaestus"),
 )
 
 

@@ -453,6 +453,10 @@ VALUES
   -- November 2026 Halloween wreck ("Wreck of the Hieronymus") hung on
   -- "Connecting" without both.
   (90, 'CB_Halloween_Event_Shipwreck_01', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'Wreck of the Hieronymus'),
+  -- 91/92: game 1.6 maps the self-hosted template leaves out (Funcom's
+  -- update_maps.sh adds them to existing battlegroups); same mechanism as 90.
+  (91, 'CB_Dungeon_TheFacility', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'The Facility'),
+  (92, 'PolarCap_1', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'Polar Sink'),
   -- SH_FallenLight warm anchor. Funcom ships this map (GameTweaks
   -- PlayerHardCap=80) but CubeCoders' AMP module never seeded it. We
   -- always insert the row — costs nothing if the operator doesn't
@@ -693,6 +697,11 @@ fi
 mkdir -p "$RUNTIME/director-conf.d"
 cp -f "$STATE/director_config.ini" "$RUNTIME/director-conf.d/director_config.ini" 2>/dev/null || true
 cp -f "$STATE/director_config.ini" "$RUNTIME/director-conf.d/director.ini"        2>/dev/null || true
+# Funcom's self-hosted setup (scripts/setup/update_maps.sh) runs Polar Sink as ClassicalInstancing
+# instead of the official servers' Dimension: one instance started on demand, which is what the
+# Kubernetes stand-in wakes on travel. Only the Director's copy; the operator's file is untouched.
+sed -i 's/^PolarCap_1=Dimension\(\s*\)$/PolarCap_1=ClassicalInstancing\1/' \
+  "$RUNTIME/director-conf.d/director_config.ini" "$RUNTIME/director-conf.d/director.ini" 2>/dev/null || true
 
 
 # --------------------------------------------------------------------------

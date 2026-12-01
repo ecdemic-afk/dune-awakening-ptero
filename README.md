@@ -220,7 +220,7 @@ Created on first boot with every option explained. Highlights:
 max_concurrent = 8
 deep_desert_dimensions = 1
 
-[gameplay]          # any of the 246 server settings, by id
+[gameplay]          # any of the 247 server settings, by id
 mining_output = 2.0
 sandworms_enabled = true
 pvp_partitions = [8]
@@ -246,10 +246,14 @@ fix (and notices when you save it).
   a different version = a game update is out: `update`. If it finds nothing,
   Funcom has not published the self-hosted server for it yet (players get
   game updates first); wait, and Auto Update installs it at the next restart.
-- Maps a game update adds (1.6 "Blood and Ice": Polar Sink `PolarCap_1`, The
-  Facility `CB_Dungeon_TheFacility`) get their database row at the next boot,
-  straight from Funcom's `world-template.yaml` — no new egg needed. Until the
-  installed server build has them, Instances lists them as waiting.
+- Maps a game update adds to Funcom's `world-template.yaml` get their database
+  row at the next boot — no new egg needed. Maps Funcom ships but leaves out of
+  that template (the Halloween wreck; 1.6 "Blood and Ice": Polar Sink
+  `PolarCap_1` and The Facility `CB_Dungeon_TheFacility`) are added by the egg
+  the way Funcom's own `update_maps.sh` does for self-hosted servers; Polar
+  Sink runs as one on-demand instance, as in Funcom's self-hosted setup. It is
+  a full survival map (Funcom allows it up to 14 GB of RAM): keep it out of
+  Always-Running Maps unless the server has the memory.
 - `server/state/director_config.ini` follows each game update by itself. If
   you edited it, it is kept and the game's version is written next to it as
   `director_config.ini.game` (the console says so at every start).

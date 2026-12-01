@@ -237,12 +237,23 @@ class LogTests(unittest.TestCase):
         self.assertEqual(logstream.label("ue5-Survival_1-p2"), "ue5:Survival_1")
         self.assertEqual(logstream.label("ue5-DeepDesert_1-dim1-p101"), "ue5:DeepDesert_1-dim1")
 
-    def test_director_noise_from_game_1_6(self):
+    def test_game_server_noise_after_the_1_6_server_update(self):
+        c = logstream.classify
+        for line in (
+            "[2026.12.01-15.14.55:818][  1][58841]LogOfflineCharacter: Error: Failed to check for Offline Mode - "
+            "Invalid DuneLoginSubsystem",
+            "[2026.12.01-15.16.33:924][391][58846][1]LogMercuna: Error: Too many modifier volumes in a single ground "
+            "nav grid generation box - ignoring this modifier volume.  Box at: (-1728, -9408, 0)ng",
+            "WARNING: setlocale('en_US.UTF-8') failed, using locale: 'C'. International characters may not work.",
+            " * Fetching config from router_config.ini",
+            "* Initiating logging at loglevel config [default]",
+        ):
+            self.assertEqual(c(line), "INFO", line)
+        self.assertEqual(c("[2026.12.01-15.16.33:924][391][58846][1]LogMercuna: Error: something new"), "ERROR")
+
+    def test_travel_grant_noise(self):
         # As reported from a 1.5.20.2 server on 2026-12-01: Funcom's own director config names 1.6 maps.
         c = logstream.classify
-        self.assertEqual(c("[21:12:18 1 ERR Settings] Failed to parse instancing mode PolarCap_1 Dimension"), "INFO")
-        self.assertEqual(c("[21:12:18 1 ERR Settings] Failed to parse instancing mode CB_Dungeon_TheFacility "
-                           "ClassicalInstancing"), "INFO")
         self.assertEqual(c("[21:12:18 1 ERR Settings] Failed to parse instancing mode DeepDesert_1 Classical"), "ERROR")
         self.assertEqual(c("[21:12:26 7 ERR Director] Remove grant from in transit found no grant matching "
                            "TravelCompletion { RequestID = , FlsId = 98B6C7E9AD7B9E15, MapName = , PartitionId = 0 }"),
@@ -1094,13 +1105,11 @@ class InstanceTests(unittest.TestCase):
         self.assertTrue(by[102]["parked"])
         self.assertNotIn(40, by)  # a stopped dungeon isn't listed
 
-    def test_upcoming_maps_until_the_build_defines_them(self):
+    def test_polar_sink_is_offered_even_stopped(self):
         from dunectl import instances
-        self.assertEqual([u["name"] for u in instances.upcoming_rows(self.FARM)], ["Polar Sink", "The Facility"])
-        polar = {"partition": "36", "map": "PolarCap_1", "dim": "0", "label": "", "players": "", "ready": "", "alive": ""}
-        self.assertEqual([u["map"] for u in instances.upcoming_rows(self.FARM + [polar])], ["CB_Dungeon_TheFacility"])
-        rows = instances.build_rows(self.MOCK, self.FARM + [polar], {}, set())
-        self.assertIn(36, {r["partition"] for r in rows})  # once it exists, Polar Sink is offered even stopped
+        polar = {"partition": "92", "map": "PolarCap_1", "dim": "0", "label": "", "players": "", "ready": "", "alive": ""}
+        rows = {r["partition"]: r for r in instances.build_rows(self.MOCK, self.FARM + [polar], {}, set())}
+        self.assertEqual((rows[92]["name"], rows[92]["state"]), ("Polar Sink", "stopped"))
 
     def test_processes_and_guards(self):
         from dunectl import instances

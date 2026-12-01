@@ -28,6 +28,7 @@ sys.modules["patch_event_maps"] = pem  # dataclasses resolve their module
 _spec.loader.exec_module(pem)
 
 HALLOWEEN = "CB_Halloween_Event_Shipwreck_01"
+EVENT_NAMES = [m.name for m in pem.EVENT_MAPS]
 
 # A cut-down world-template.yaml with Funcom's real indentation: the
 # worldPartitions list and the serverGroup sets are both at depth 12/10.
@@ -110,28 +111,30 @@ class PatchFixture(unittest.TestCase):
         self.doc = yaml.safe_load(self.out)
 
     def test_reports_added_map(self):
-        self.assertEqual(self.added, [HALLOWEEN])
+        self.assertEqual(self.added, EVENT_NAMES)
 
     def test_adds_world_partition_with_reserved_id(self):
-        entry = [e for e in world_partitions(self.doc) if e["map"] == HALLOWEEN]
-        self.assertEqual(len(entry), 1)
-        self.assertEqual(
-            entry[0]["partitions"],
-            [{"dimension": 0, "disable": False, "id": pem.EVENT_MAPS[0].partition_id,
-              "maxX": 1, "maxY": 1, "minX": 0, "minY": 0}],
-        )
+        for m in pem.EVENT_MAPS:
+            entry = [e for e in world_partitions(self.doc) if e["map"] == m.name]
+            self.assertEqual(len(entry), 1)
+            self.assertEqual(
+                entry[0]["partitions"],
+                [{"dimension": 0, "disable": False, "id": m.partition_id,
+                  "maxX": 1, "maxY": 1, "minX": 0, "minY": 0}],
+            )
 
     def test_keeps_existing_world_partitions(self):
         names = [e["map"] for e in world_partitions(self.doc)]
-        self.assertEqual(names, ["Survival_1", "CB_Story_Hephaestus", HALLOWEEN])
+        self.assertEqual(names, ["Survival_1", "CB_Story_Hephaestus"] + EVENT_NAMES)
 
     def test_clones_server_set_from_template_map(self):
         sets = server_sets(self.doc)
         names = [s["map"] for s in sets]
-        self.assertEqual(names, ["Survival_1", "CB_Story_Hephaestus", HALLOWEEN, "Overmap"])
+        self.assertEqual(names[:2] + names[-1:], ["Survival_1", "CB_Story_Hephaestus", "Overmap"])
+        self.assertEqual(sorted(names[2:-1]), sorted(EVENT_NAMES))  # each clone goes right after its source
         heph = sets[1]
-        clone = sets[2]
-        self.assertEqual({**heph, "map": HALLOWEEN}, clone)
+        for clone in sets[2:-1]:
+            self.assertEqual({**heph, "map": clone["map"]}, clone)
 
     def test_leaves_restart_scaler_patterns_alone(self):
         self.assertEqual(self.doc["spec"]["restartScalers"], [{"map": "^(.*_)Story_.*", "size": 1}])
@@ -146,8 +149,8 @@ class Refusals(unittest.TestCase):
     def test_skips_map_funcom_already_lists(self):
         listed = FIXTURE.replace("- map: CB_Story_Hephaestus", f"- map: {HALLOWEEN}", 1)
         out, added = pem.patch_template(listed)
-        self.assertEqual(added, [])
-        self.assertEqual(out, listed)
+        self.assertEqual(added, [n for n in EVENT_NAMES if n != HALLOWEEN])  # Funcom's entry wins
+        self.assertEqual(out.count(f"map: {HALLOWEEN}\n"), listed.count(f"map: {HALLOWEEN}\n"))
 
     def test_untouched_without_world_partitions(self):
         text = "kind: BattleGroup\nspec: {}\n"
@@ -178,15 +181,15 @@ class RealTemplate(unittest.TestCase):
     def test_patches_real_depot_template(self):
         text = pathlib.Path(os.environ["DUNE_WORLD_TEMPLATE"]).read_text()
         out, added = pem.patch_template(text)
-        self.assertEqual(added, [HALLOWEEN])
+        self.assertEqual(added, EVENT_NAMES)
         assert yaml is not None
         doc = yaml.safe_load(out)
         maps = []
 
         def walk(v):
             if isinstance(v, dict):
-                if v.get("map") == HALLOWEEN:
-                    maps.append(v)
+                if v.get("map") in EVENT_NAMES:
+                    maps.append(v["map"])
                 for c in v.values():
                     walk(c)
             elif isinstance(v, list):
@@ -194,7 +197,8 @@ class RealTemplate(unittest.TestCase):
                     walk(c)
 
         walk(doc)
-        self.assertEqual(len(maps), 2)  # one worldPartitions entry + one server set
+        for name in EVENT_NAMES:
+            self.assertEqual(maps.count(name), 2, name)  # one worldPartitions entry + one server set
         self.assertEqual(pem.patch_template(out), (out, []))
 
 

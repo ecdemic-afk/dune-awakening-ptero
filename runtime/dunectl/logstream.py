@@ -33,6 +33,11 @@ HARMLESS = re.compile(r"Ggwp config not available|GGWP is not configured|environ
                       r"|Setting '(GgwpApiKey|GgwpEndpointUrl|FlsGetServerFunctionsCode)' was not found"
                       # Funcom content errors every game server logs at load; nothing to act on
                       r"|LogMercuna: Error: Failed to merge nav grids|LogResourceField: Error: .* overlaps with another field"
+                      r"|LogMercuna: Error: Too many modifier volumes"
+                      # 1.5.20+: the single-player Offline Mode check, which a dedicated server has no login for
+                      r"|LogOfflineCharacter: Error: Failed to check for Offline Mode"
+                      # SteamCMD in a container without that locale; text-router's own startup notices
+                      r"|setlocale\('en_US\.UTF-8'\) failed|^\s*\* (Fetching config from|Initiating logging at loglevel)"
                       r"|Ensure condition failed|Could not find template object for|HttpListener unable to bind"
                       # a game server shutting down still receives Director status messages
                       r"|TryParseDirectorState.*Couldn't find a valid world|failed to deserialize director state"
@@ -49,10 +54,6 @@ HARMLESS = re.compile(r"Ggwp config not available|GGWP is not configured|environ
                       r"|GetMagnitude called for Data|Failed to remove last issued grant"
                       # a map entry the Director never issued a grant for (login, reconnect): every field empty
                       r"|found no grant matching TravelCompletion \{ RequestID = ,"
-                      # Funcom's built-in director_config.ini already lists the 1.6 maps, which the
-                      # 1.5.20 self-hosted world-template.yaml does not define. Named, so a typo in an
-                      # operator's own [InstancingModes] line still shows as an error.
-                      r"|Failed to parse instancing mode (PolarCap_1|CB_Dungeon_TheFacility) "
                       # the access-list reply is answered locally (fls-stub) and the game treats it as allowed
                       r"|Failed to parse PlayerAuthorizationsByResourceId"
                       # the Director polling the Kubernetes stand-in while it is down: one 25-line stack
