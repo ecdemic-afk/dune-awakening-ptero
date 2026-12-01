@@ -183,6 +183,11 @@ class Supervisor:
                                admin_ini_merge, say)
         say(f"Settings applied: {stats['applied']}" + (f", {stats['failed']} failed" if stats["failed"] else ""))
         self._stage("patch-world-template.sh")
+        # Event maps the game ships but world-template.yaml leaves out hang on "Connecting"
+        # without a template entry; must run before mock-k8s reads the template. Never fatal.
+        if subprocess.run([sys.executable, os.path.join(self.scripts, "patch_event_maps.py"),
+                           os.path.join(self.base, "server/scripts/setup/templates/world-template.yaml")]).returncode:
+            say("patch_event_maps failed: event maps stay unreachable this boot", "WARN")
         for script in START_SCRIPTS:
             self._stage(script)
         self._reconcile_dimensions()

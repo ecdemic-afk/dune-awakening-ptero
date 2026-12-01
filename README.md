@@ -216,7 +216,7 @@ Created on first boot with every option explained. Highlights:
 max_concurrent = 8
 deep_desert_dimensions = 1
 
-[gameplay]          # any of the 241 server settings, by id
+[gameplay]          # any of the 244 server settings, by id
 mining_output = 2.0
 sandworms_enabled = true
 pvp_partitions = [8]
@@ -239,6 +239,9 @@ fix (and notices when you save it).
 - "Out of memory" from director/text-router while RAM is free = Wings' thread
   limit (step 1 of Install).
 - Players get "Outdated Client" = a game update is out: `update`.
+- Maps a game update adds (1.6 "Blood and Ice": Polar Sink `PolarCap_1`, The
+  Facility `CB_Dungeon_TheFacility`) get their database row at the next boot,
+  straight from Funcom's `world-template.yaml` — no new egg needed.
 
 ## Roadmap
 

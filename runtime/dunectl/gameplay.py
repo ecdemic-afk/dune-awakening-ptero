@@ -1,6 +1,6 @@
 """Write [world]/[instances]/[gameplay] settings into the game's INI files.
 
-Replaces the old env-variable applier: any of the 241 catalogued settings can
+Replaces the old env-variable applier: any of the 244 catalogued settings can
 be set from config/dune.toml, not just the 25 that had egg variables. The INI
 surgery itself is the core's tested engine (admin_ini_merge).
 

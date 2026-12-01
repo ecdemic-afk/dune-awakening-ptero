@@ -1084,6 +1084,23 @@ SQL
         # then fails with "cannot execute X in a read-only transaction". The
         # SET applies to the subsequent -c in the same connection. -q
         # suppresses the SET command tag so only the query's CSV is emitted.
+        #
+        # The SET only holds if the query is ONE statement: -c sends the
+        # whole string as a single simple query, so a COMMIT inside it would
+        # end the read-only transaction and the statements after it could
+        # write. Refuse any ';' except trailing ones (we cannot parse SQL
+        # here, so a ';' in a literal or a comment is refused too).
+        sql="${sql%"${sql##*[![:space:];]}"}"
+        if [ -z "$sql" ]; then
+            echo "db-sql: empty query" >&2
+            exit 2
+        fi
+        case "$sql" in
+            *';'*)
+                echo "db-sql: one statement only (no ';' inside the query)" >&2
+                exit 2
+                ;;
+        esac
         dune_psql -q --csv \
             -c "SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY" \
             -c "$sql"
@@ -3693,8 +3710,10 @@ EOF2
         affected=$(dune_psql_q -q -v ON_ERROR_STOP=1 --set=fls="$fls_id" --set=roots="$roots" -tA 2>&1 <<SQL
 SELECT g.n, dune.${proc}(:'fls', g.ids)
 FROM (
-    SELECT COALESCE(array_agg(js.story_node_id), '{}'::text[]) AS ids,
-           count(*)::int AS n
+    -- DISTINCT: overlapping roots must reach the proc once each, or its
+    -- INSERT ... ON CONFLICT would touch the same row twice (upstream 7d8e9a4).
+    SELECT COALESCE(array_agg(DISTINCT js.story_node_id), '{}'::text[]) AS ids,
+           count(DISTINCT js.story_node_id)::int AS n
     FROM dune.journey_story_node js
     JOIN (SELECT unnest(:'roots'::text[]) AS root) rootset
       ON (js.story_node_id = rootset.root OR js.story_node_id LIKE rootset.root || '.%')

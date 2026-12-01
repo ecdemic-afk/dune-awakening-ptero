@@ -960,7 +960,9 @@ class LiveStatusTests(unittest.TestCase):
     def test_embed_and_names(self):
         self.assertEqual(discord.instance_name("Survival_1", 0, ""), "Hagga Basin")
         self.assertEqual(discord.instance_name("DeepDesert_1", 1, "Deep Desert D1"), "Deep Desert D1")
-        self.assertEqual(discord.instance_name("CB_Dungeon_TheFacility", 0, ""), "TheFacility")
+        self.assertEqual(discord.instance_name("CB_Dungeon_TheFacility", 0, ""), "The Facility")
+        self.assertEqual(discord.instance_name("PolarCap_1", 0, ""), "Polar Sink")
+        self.assertEqual(discord.instance_name("CB_Dungeon_ThePit", 0, ""), "ThePit")  # unnamed: fallback
         e = discord.status_embed("Corvinus", "running", [{"name": "Hagga Basin", "players": 3, "ready": True},
                                                           {"name": "Deep Desert D1", "players": 1, "ready": True},
                                                           {"name": "Overland", "players": 0, "ready": False}],

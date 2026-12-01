@@ -201,7 +201,18 @@ if [ ! -f "$CERTDIR/cert.pem" ] || [ ! -f "$CERTDIR/key.pem" ]; then
     -subj "/CN=$DUNE_EXTERNAL_IP" \
     -addext "subjectAltName=IP:$DUNE_EXTERNAL_IP,IP:$DUNE_BIND_IP,IP:127.0.0.1,DNS:localhost" 2>/dev/null
   cp "$CERTDIR/cert.pem" "$CERTDIR/cacert.pem"
-  chmod 0644 "$CERTDIR"/*.pem
+fi
+# Outside the generate branch on purpose: installs from before 2026-11 wrote
+# key.pem 0644 (a blanket chmod on *.pem), and this fixes them on next boot.
+# Every service runs as the one `container` user, so 0600 costs nothing.
+chmod 0644 "$CERTDIR/cert.pem" "$CERTDIR/cacert.pem"
+chmod 0600 "$CERTDIR/key.pem"
+
+# Funcom's template password is public knowledge. Clearing it is a valid
+# choice (a public server, issue #107), so only the published default warns.
+if [ "${DUNE_SERVER_PASSWORD:-}" = "Sandworm" ]; then
+  warn "Server Join Password is still Funcom's default 'Sandworm': anyone who knows it can join."
+  warn "Change DUNE_SERVER_PASSWORD in the panel (Startup tab) to keep this server private."
 fi
 
 # --------------------------------------------------------------------------
@@ -436,6 +447,12 @@ VALUES
   (33, 'CB_Arrakis_Story_Paranoid_PrayerRoom', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'Prayer Room'),
   (34, 'CB_Arrakis_Story_Glutton_DiningRoom', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'Dining Room'),
   (35, 'CB_Arrakis_Generic_Sietch_Room', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'Sietch Room'),
+  -- 90: event maps that world-template.yaml does not list at all, so they
+  -- have no Funcom id. The id is reserved by this egg and must match
+  -- scripts/patch_event_maps.py, which adds the template entry. The
+  -- November 2026 Halloween wreck ("Wreck of the Hieronymus") hung on
+  -- "Connecting" without both.
+  (90, 'CB_Halloween_Event_Shipwreck_01', '{"box":{"max_x":1,"max_y":1,"min_x":0,"min_y":0},"type":"box2d_array"}'::jsonb, 0, false, 'Wreck of the Hieronymus'),
   -- SH_FallenLight warm anchor. Funcom ships this map (GameTweaks
   -- PlayerHardCap=80) but CubeCoders' AMP module never seeded it. We
   -- always insert the row — costs nothing if the operator doesn't
@@ -462,6 +479,26 @@ if [ -n "$SEED_PAIRS" ]; then
       WHERE NOT EXISTS (SELECT 1 FROM dune.world_partition x WHERE x.map = e.map AND x.dimension_index = 0)" 2>/dev/null \
   | while IFS= read -r missing; do
       [ -n "$missing" ] && warn "world_partition: no row for $missing — this map cannot start until it has one"
+    done
+fi
+
+# Every map Funcom's world-template.yaml lists gets its row too, with
+# Funcom's own id, so a game update that adds maps (1.6 "Blood and Ice":
+# PolarCap_1, CB_Dungeon_TheFacility) needs no new release of this egg.
+# Only dimension-0 entries of maps with no row yet: patch-world-template.sh
+# writes its copy ids (101+) into the same block, and those rows are 6b's job.
+TEMPLATE_PAIRS="$(template_partition_pairs "$BASE/server/scripts/setup/templates/world-template.yaml" | paste -sd, -)"
+if [ -n "$TEMPLATE_PAIRS" ]; then
+  env -i HOME=/tmp LC_ALL=C $PG_RUN_ENV \
+    "$PG_BIN/psql" -h 127.0.0.1 -p "$DUNE_PG_PORT" -U postgres -d dune -At -c "
+      INSERT INTO dune.world_partition (partition_id, map, partition_definition, dimension_index, blocked, label)
+      SELECT e.id, e.map, '{\"box\":{\"max_x\":1,\"max_y\":1,\"min_x\":0,\"min_y\":0},\"type\":\"box2d_array\"}'::jsonb, 0, false, e.map
+      FROM (VALUES $TEMPLATE_PAIRS) AS e(id, map)
+      WHERE NOT EXISTS (SELECT 1 FROM dune.world_partition x WHERE x.map = e.map AND x.dimension_index = 0)
+      ON CONFLICT (partition_id) DO NOTHING
+      RETURNING map || ' (id ' || partition_id || ')'" 2>/dev/null \
+  | while IFS= read -r added; do
+      [ -n "$added" ] && log "world_partition: added $added from world-template.yaml"
     done
 fi
 

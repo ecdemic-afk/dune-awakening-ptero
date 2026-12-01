@@ -36,7 +36,8 @@ def payload(server: str, title: str, text: str, tone: str) -> dict:
 
 
 MAP_NAMES = {"Survival_1": "Hagga Basin", "DeepDesert_1": "Deep Desert", "Overmap": "Overland",
-             "SH_Arrakeen": "Arrakeen", "SH_HarkoVillage": "Harko Village", "SH_FallenLight": "Fallen Light"}
+             "SH_Arrakeen": "Arrakeen", "SH_HarkoVillage": "Harko Village", "SH_FallenLight": "Fallen Light",
+             "PolarCap_1": "Polar Sink", "CB_Dungeon_TheFacility": "The Facility"}
 STATES = {  # state -> (label, colour)
     "running": ("🟢 Online", COLORS["good"]), "starting": ("🟡 Starting", COLORS["warn"]),
     "restarting": ("🟠 Restarting", COLORS["warn"]), "restoring": ("🟠 Restoring a backup", COLORS["warn"]),

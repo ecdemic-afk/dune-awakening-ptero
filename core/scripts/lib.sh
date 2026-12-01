@@ -356,5 +356,21 @@ if [ -f "$STATE/admin-ui-session-secret" ]; then
   export DUNE_ADMIN_UI_SESSION_SECRET
 fi
 
+# template_partition_pairs TEMPLATE -> "(id,'map')" per line: the dimension-0
+# partition of every literal map in world-template.yaml's worldPartitions block.
+# Text-only (no YAML library in the image); the block ends at the first line
+# indented less than its `worldPartitions:` key.
+template_partition_pairs() {
+  [ -r "$1" ] || return 0
+  awk '
+    /^[ ]*worldPartitions:[ ]*$/ { on=1; ind=match($0, /[^ ]/); next }
+    !on { next }
+    /[^ ]/ && match($0, /[^ ]/) < ind { exit }
+    $1 == "-" && $2 == "map:" { map = ($3 ~ /^[A-Za-z0-9_]+$/) ? $3 : ""; dim = ""; next }
+    $1 == "-" && $2 == "dimension:" { dim = $3; next }
+    $1 == "id:" && map != "" && dim == "0" && $2 ~ /^[0-9]+$/ { print "(" $2 ",\047" map "\047)"; map = "" }
+  ' "$1"
+}
+
 # Mark lib loaded so children can sanity-check
 export DUNE_LIB_LOADED=1

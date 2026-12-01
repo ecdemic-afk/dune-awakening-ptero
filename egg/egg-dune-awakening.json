@@ -4,7 +4,7 @@
     "version": "PTDL_v2",
     "update_url": null
   },
-  "exported_at": "2026-10-21T00:00:00+00:00",
+  "exported_at": "2026-12-01T00:00:00+00:00",
   "name": "Dune: Awakening",
   "author": "ecdemic-afk@users.noreply.github.com",
   "description": "Dune: Awakening dedicated server (full battlegroup) on Pterodactyl. One port block, one config file (config/dune.toml), in-place game updates and restarts, health checks and Discord alerts.",
