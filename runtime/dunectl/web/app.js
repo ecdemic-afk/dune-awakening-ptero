@@ -151,6 +151,16 @@ async function refreshStatus() {
   $("uptime").textContent = duration(status.uptime);
   $("version").textContent = status.version;
   $("side-version").textContent = `v${status.version}`;
+  const g = status.game || {};
+  $("game-version").textContent = g.version || "–";
+  $("b-version").textContent = g.version || "unknown";
+  $("b-branch").textContent = g.branch || "–";
+  $("b-build").textContent = g.build || "unknown";
+  $("b-revision").textContent = g.revision || "unknown";
+  $("b-published").textContent = !g.published ? "not checked yet (checked when the server starts)"
+    : g.behind ? `build ${g.published} — update available, use Update game` : `build ${g.published} — up to date`;
+  $("b-published").className = g.behind ? "warn-text" : "";
+  if (g.checked_at) $("b-published").title = `Checked ${new Date(g.checked_at).toLocaleString()}`;
 
   const p = status.pending;
   $("pending").hidden = !p;

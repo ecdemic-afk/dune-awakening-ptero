@@ -75,6 +75,18 @@ print(build)
 ' "$appid" 2>/dev/null
 }
 
+# Leave the answer where the panel can read it without asking Steam again.
+# Best effort: a failed write must not turn an advisory check into a boot error.
+#   $1 installed build id   $2 published build id ("" when the lookup failed)
+record_build_check() {
+  [ -n "${STATE:-}" ] || return 0
+  printf '{"installed":"%s","published":"%s","behind":%s,"checked_at":"%s"}\n' \
+    "$1" "$2" \
+    "$([ -n "$2" ] && [ "$1" != "$2" ] && echo true || echo false)" \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    > "$STATE/build-check.json" 2>/dev/null || true
+}
+
 # Compose the operator-facing verdict.
 #   $1 installed build id ("" when unknown)
 #   $2 published build id ("" when the lookup failed)
@@ -152,14 +164,7 @@ main() {
     log "game build is current ($installed)"
   fi
 
-  # Leave the answer somewhere the panel can read it later without re-running
-  # SteamCMD. Best effort: a failed write must not turn an advisory check into
-  # a boot error.
-  printf '{"installed":"%s","published":"%s","behind":%s,"checked_at":"%s"}\n' \
-    "$installed" "$published" \
-    "$([ "$installed" = "$published" ] && echo false || echo true)" \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    > "$STATE/build-check.json" 2>/dev/null || true
+  record_build_check "$installed" "$published"
 }
 
 # Sourced by the test harness: define the helpers, run nothing.

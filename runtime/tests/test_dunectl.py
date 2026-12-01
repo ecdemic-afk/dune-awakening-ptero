@@ -1047,6 +1047,30 @@ class LiveStatusTests(unittest.TestCase):
         self.assertTrue(n.send("crash", "Server problem"))
 
 
+class GameBuildTests(unittest.TestCase):
+    def test_version_build_revision_and_steam_check(self):
+        from dunectl import doctor
+        base = tempfile.mkdtemp()
+        files = {
+            "extracted/game-server/home/dune/server/DuneSandbox/Config/DefaultGame.ini":
+                "[/Script/EngineSettings.GeneralProjectSettings]\nProjectID=X\nProjectVersion=1.5.20.2\n",
+            "server/steamapps/appmanifest_4754530.acf": '"AppState"\n{\n\t"buildid"\t\t"26591491"\n}\n',
+            "server/images/battlegroup/version.txt": "2181988-0-shipping\n",
+        }
+        for rel, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(base, rel)), exist_ok=True)
+            with open(os.path.join(base, rel), "w") as fh:
+                fh.write(text)
+        g = doctor.game_build(base, "4754530")
+        self.assertEqual((g["version"], g["build"], g["revision"], g["behind"]), ("1.5.20.2", "26591491", "2181988", False))
+        os.makedirs(os.path.join(base, "server/state"))
+        with open(os.path.join(base, "server/state/build-check.json"), "w") as fh:
+            json.dump({"installed": "26591491", "published": "26999999", "checked_at": "2026-12-01T12:00:00Z"}, fh)
+        g = doctor.game_build(base, "4754530")
+        self.assertEqual((g["published"], g["behind"]), ("26999999", True))
+        self.assertEqual(doctor.game_build("/nonexistent", "4754530")["version"], "")
+
+
 class InstanceTests(unittest.TestCase):
     FARM = [
         {"partition": "1", "map": "Survival_1", "dim": "0", "label": "", "players": "3", "ready": "t", "alive": "t"},

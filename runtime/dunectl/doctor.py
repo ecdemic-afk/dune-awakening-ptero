@@ -15,6 +15,7 @@ import base64
 import ipaddress
 import json
 import os
+import re
 import shutil
 import time
 import urllib.request
@@ -212,6 +213,26 @@ def check_install(base: str, exists=os.path.isdir) -> Check:
         return Check("Game files", FAIL, f"missing {', '.join(missing)}",
                      "run Reinstall on the server (Settings → Reinstall Server)")
     return Check("Game files", OK, "installed")
+
+
+def game_build(base: str, appid: str, read=_read) -> dict:
+    """What game is installed: the version players see (1.5.20.2), the Steam build id, Funcom's server
+    revision, and the build Steam published at the last check. Unknown parts are ""."""
+    ini = read(os.path.join(base, "extracted/game-server/home/dune/server/DuneSandbox/Config/DefaultGame.ini")) or ""
+    version = next((ln.split("=", 1)[1].strip() for ln in ini.splitlines()
+                    if ln.strip().startswith("ProjectVersion=")), "")
+    manifest = read(os.path.join(base, f"server/steamapps/appmanifest_{appid}.acf")) or ""
+    m = re.search(r'"buildid"\s+"(\d+)"', manifest)
+    rev = (read(os.path.join(base, "server/images/battlegroup/version.txt")) or "").strip()
+    try:
+        check = json.loads(read(os.path.join(base, "server/state/build-check.json")) or "{}")
+    except ValueError:
+        check = {}
+    build = m.group(1) if m else ""
+    published = str(check.get("published") or "")
+    return {"version": version, "build": build, "revision": rev.split("-", 1)[0] if rev else "",
+            "published": published, "behind": bool(build and published and build != published),
+            "checked_at": str(check.get("checked_at") or "")}
 
 
 def check_image(sa_dir: str = "/var/run/secrets/kubernetes.io/serviceaccount",

@@ -130,6 +130,10 @@ address at start (with the default block, `27000` → `27032`).
 - **Overview**: state, players, whether players can join yet, health checks,
   services, and buttons for restart / game update / software upgrade / backup /
   announcement. Restarts use the in-game countdown when players are on.
+  **Game build** shows the game version (e.g. 1.5.20.2), the branch, the Steam
+  build id, Funcom's server revision and the latest build on Steam at the last
+  start, so you can tell at a glance whether `update` has anything to install.
+  The console's `status` prints the same.
 - **Console**: the same output as Pterodactyl's console, and a command box.
 - **Config**: edit `config/dune.toml`; a file with a mistake is refused with the
   line and the fix, so a typo can't stop the server.

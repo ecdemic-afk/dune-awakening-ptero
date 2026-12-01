@@ -89,6 +89,7 @@ main() {
     published=$(curl -fsSL --max-time 20 "${url//APPID/$appid}" 2>/dev/null \
       | published_buildid_from_json "$appid") || published=""
   fi
+  record_build_check "$installed" "$published"
 
   # AUTO_UPDATE runs on every boot; skip the SteamCMD login when we already
   # know the build is current. An explicit request always runs SteamCMD.
@@ -136,7 +137,9 @@ main() {
   bash "$SCRIPTS/install.sh" "$BASE" \
     || { warn "re-extracting the new build failed — if the server will not start, Reinstall"; return 1; }
 
-  log "game build now $(manifest_buildid "$BASE/server/steamapps/appmanifest_${appid}.acf" || echo unknown)"
+  installed=$(manifest_buildid "$BASE/server/steamapps/appmanifest_${appid}.acf") || installed=""
+  record_build_check "$installed" "$published"
+  log "game build now ${installed:-unknown}"
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

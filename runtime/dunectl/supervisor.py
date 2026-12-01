@@ -833,6 +833,8 @@ class Supervisor:
             "services": {n: bool(p) for n, p in self.svc.status().items()},
             "pending": pending, "checks": getattr(self, "last_checks", []),
             "backups": self.list_backups()[:30], "ports": self.layout,
+            "game": dict(doctor.game_build(self.base, configmod.APP_IDS[self.sv["branch"]]),
+                         branch="Public Test" if self.sv["branch"] == "ptc" else "Live"),
         }
 
     def panel_command(self, line: str) -> str | None:
@@ -923,6 +925,9 @@ class Supervisor:
     def _print_status(self) -> None:
         up = int(time.time() - self.started_at)
         say(f"Version {__version__} — state: {self.state}, up {up // 3600}h{(up % 3600) // 60:02d}m")
+        g = doctor.game_build(self.base, configmod.APP_IDS[self.sv["branch"]])
+        say(f"Game {g['version'] or 'version unknown'} — Steam build {g['build'] or '?'}, server revision "
+            f"{g['revision'] or '?'}" + (f"; Steam has build {g['published']} (type `update`)" if g["behind"] else ""))
         for name, pid in self.svc.status().items():
             say(f"  {'✔' if pid else '✘'} {name}" + (f" (pid {pid})" if pid else ""))
         online = self.players_online() if self.state == "running" else None
